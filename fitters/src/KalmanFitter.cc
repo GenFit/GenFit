@@ -455,7 +455,8 @@ KalmanFitter::processTrackPoint(TrackPoint* tp,
 
   if (!squareRootFormalism_) {
     // update(s)
-    const std::vector<MeasurementOnPlane *>& measurements = getMeasurements(fi, tp, direction);
+    getMeasurements(fi, tp, direction, measurementsScratch_);
+    const std::vector<MeasurementOnPlane *>& measurements = measurementsScratch_;
     for (std::vector<MeasurementOnPlane *>::const_iterator it = measurements.begin(); it != measurements.end(); ++it) {
       const MeasurementOnPlane& mOnPlane = **it;
       const double weight = mOnPlane.getWeight();
@@ -574,7 +575,8 @@ KalmanFitter::processTrackPoint(TrackPoint* tp,
     decompCov.Decompose();
     TMatrixD S(decompCov.GetU());
 
-    const std::vector<MeasurementOnPlane *>& measurements = getMeasurements(fi, tp, direction);
+    getMeasurements(fi, tp, direction, measurementsScratch_);
+    const std::vector<MeasurementOnPlane *>& measurements = measurementsScratch_;
     for (std::vector<MeasurementOnPlane *>::const_iterator it = measurements.begin(); it != measurements.end(); ++it) {
       const MeasurementOnPlane& mOnPlane = **it;
       const double weight = mOnPlane.getWeight();

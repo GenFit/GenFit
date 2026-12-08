@@ -66,6 +66,12 @@ class TrackPointComparator {
  *  so after the fit there will be one AbsFitterInfo for each AbsTrackRep
  *  in every TrackPoint, as well as one FitStatus for every AbsTrackRep.
  *
+ *  Threading: different Track objects can be built and fitted concurrently on
+ *  different threads without any locking. A given Track (with its TrackPoints, its
+ *  AbsTrackReps and their states) must be used by one thread at a time; this includes
+ *  const calls, because the track representations keep mutable extrapolation caches.
+ *  Hand a Track over between threads with the usual synchronization (e.g. a queue).
+ *
  */
 class Track : public TObject {
 

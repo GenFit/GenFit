@@ -175,11 +175,22 @@ bool AbsKalmanFitter::isTrackFitted(const Track* tr, const AbsTrackRep* rep) con
 
 
 const std::vector<MeasurementOnPlane *> AbsKalmanFitter::getMeasurements(const KalmanFitterInfo* fi, const TrackPoint* tp, int direction) const {
+  std::vector<MeasurementOnPlane *> retVal;
+  getMeasurements(fi, tp, direction, retVal);
+  return retVal;
+}
+
+
+void AbsKalmanFitter::getMeasurements(const KalmanFitterInfo* fi, const TrackPoint* tp, int direction,
+                                      std::vector<MeasurementOnPlane *>& out) const {
+
+  out.clear();
 
   switch (multipleMeasurementHandling_) {
     case EMultipleMeasurementHandling::weightedAverage :
     case EMultipleMeasurementHandling::unweightedAverage :
-      return fi->getMeasurementsOnPlane();
+      out = fi->getMeasurementsOnPlane(); // copy-assignment reuses out's capacity
+      return;
 
     case EMultipleMeasurementHandling::weightedClosestToReference :
     case EMultipleMeasurementHandling::unweightedClosestToReference :
@@ -189,9 +200,8 @@ const std::vector<MeasurementOnPlane *> AbsKalmanFitter::getMeasurements(const K
         e.setFatal();
         throw e;
       }
-      std::vector<MeasurementOnPlane *> retVal;
-      retVal.push_back(fi->getClosestMeasurementOnPlane(fi->getReferenceState()));
-      return retVal;
+      out.push_back(fi->getClosestMeasurementOnPlane(fi->getReferenceState()));
+      return;
     }
 
     case EMultipleMeasurementHandling::weightedClosestToPrediction :
@@ -202,9 +212,8 @@ const std::vector<MeasurementOnPlane *> AbsKalmanFitter::getMeasurements(const K
         e.setFatal();
         throw e;
       }
-      std::vector<MeasurementOnPlane *> retVal;
-      retVal.push_back(fi->getClosestMeasurementOnPlane(fi->getPrediction(direction)));
-      return retVal;
+      out.push_back(fi->getClosestMeasurementOnPlane(fi->getPrediction(direction)));
+      return;
     }
 
 
@@ -217,12 +226,11 @@ const std::vector<MeasurementOnPlane *> AbsKalmanFitter::getMeasurements(const K
           e.setFatal();
           throw e;
         }
-        std::vector<MeasurementOnPlane *> retVal;
-        retVal.push_back(fi->getClosestMeasurementOnPlane(fi->getReferenceState()));
-        return retVal;
+        out.push_back(fi->getClosestMeasurementOnPlane(fi->getReferenceState()));
+        return;
       }
-      else
-        return fi->getMeasurementsOnPlane();
+      out = fi->getMeasurementsOnPlane();
+      return;
     }
 
     case EMultipleMeasurementHandling::weightedClosestToPredictionWire :
@@ -234,12 +242,11 @@ const std::vector<MeasurementOnPlane *> AbsKalmanFitter::getMeasurements(const K
           e.setFatal();
           throw e;
         }
-        std::vector<MeasurementOnPlane *> retVal;
-        retVal.push_back(fi->getClosestMeasurementOnPlane(fi->getPrediction(direction)));
-        return retVal;
+        out.push_back(fi->getClosestMeasurementOnPlane(fi->getPrediction(direction)));
+        return;
       }
-      else
-        return fi->getMeasurementsOnPlane();
+      out = fi->getMeasurementsOnPlane();
+      return;
     }
 
 

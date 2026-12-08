@@ -25,11 +25,37 @@
 
 #include "AbsMaterialInterface.h"
 
+class TGeoNavigator;
+
 
 namespace genfit {
 
 /**
  * @brief AbsMaterialInterface implementation for use with ROOT's TGeoManager.
+ *
+ * Thread safe and lock free: every thread navigates with its own TGeoNavigator, so
+ * one instance can be shared by all threads (as MaterialEffects does) and material
+ * lookup scales like the rest of the fit.
+ *
+ * Requirement for multi-threaded use: enable TGeo's multi-threaded mode once, on the
+ * main thread, after the geometry has been closed and before worker threads start:
+ *
+ *   gGeoManager->SetMaxThreads(nThreads);  // nThreads >= number of worker threads
+ *
+ * TGeo then keeps the per-thread state of its shapes and voxel finders separately for
+ * each thread. On the first call from a thread this class gives the thread its own
+ * navigator (TGeoManager::AddNavigator()). ROOT does not synchronize that first-time
+ * registration, so it is serialized here; it runs once per thread and never on the
+ * navigation path. Navigation itself takes no lock.
+ *
+ * TGeo numbers threads in order of first use and never reuses a number, so a program
+ * that starts more than nThreads (+1 for the main thread) navigating threads over its
+ * lifetime must call TGeoManager::ClearThreadsMap() while no thread navigates, before
+ * starting the next set; otherwise a fatal genfit::Exception is thrown.
+ *
+ * Without SetMaxThreads() TGeo has one navigator shared by all threads: the interface
+ * then keeps the classic single-threaded behavior and must be used from one thread at
+ * a time.
  */
 class TGeoMaterialInterface : public AbsMaterialInterface {
 
@@ -60,6 +86,10 @@ class TGeoMaterialInterface : public AbsMaterialInterface {
   // ClassDefOverride(TGeoMaterialInterface, 1);
 
  private:
+  //! The calling thread's navigator of gGeoManager (registered on first use).
+  static TGeoNavigator* navigator();
+  //! Slow path of navigator(): first use of gGeoManager on the calling thread.
+  static TGeoNavigator* registerThread();
 };
 
 } /* End of namespace genfit */

@@ -30,6 +30,8 @@
 #include "KalmanFitStatus.h"
 
 #include <TDecompChol.h>
+
+#include <optional>
 #include <Math/ProbFunc.h>
 
 
@@ -576,7 +578,8 @@ bool KalmanFitterRefTrack::prepareTrack(Track* tr, const AbsTrackRep* rep, bool 
 
 
       // do extrapolation and set reference state infos
-      std::unique_ptr<StateOnPlane> stateToExtrapolate(nullptr);
+      // Temporary: lives on the stack (std::optional) instead of the heap.
+      std::optional<StateOnPlane> stateToExtrapolate;
       if (prevFitterInfo == nullptr) { // first measurement
         if (debugLvl_ > 0) {
           debugOut << "prevFitterInfo == nullptr \n";
@@ -585,13 +588,13 @@ bool KalmanFitterRefTrack::prepareTrack(Track* tr, const AbsTrackRep* rep, bool 
           if (debugLvl_ > 0) {
             debugOut << "extrapolate smoothedState to plane\n";
           }
-          stateToExtrapolate.reset(new StateOnPlane(*smoothedState));
+          stateToExtrapolate.emplace(*smoothedState);
         }
         else if (referenceState != nullptr) {
           if (debugLvl_ > 0) {
             debugOut << "extrapolate referenceState to plane\n";
           }
-          stateToExtrapolate.reset(new StateOnPlane(*referenceState));
+          stateToExtrapolate.emplace(*referenceState);
         }
         else if (rep != tr->getCardinalRep() &&
                   trackPoint->hasFitterInfo(tr->getCardinalRep()) &&
@@ -602,14 +605,14 @@ bool KalmanFitterRefTrack::prepareTrack(Track* tr, const AbsTrackRep* rep, bool 
           }
           TVector3 pos, mom;
           const MeasuredStateOnPlane& fittedState = static_cast<KalmanFitterInfo*>(trackPoint->getFitterInfo(tr->getCardinalRep()))->getFittedState(true);
-          stateToExtrapolate.reset(new StateOnPlane(fittedState));
+          stateToExtrapolate.emplace(fittedState);
           stateToExtrapolate->setRep(rep);
         }
         else {
           if (debugLvl_ > 0) {
             debugOut << "extrapolate seed from track to plane\n";
           }
-          stateToExtrapolate.reset(new StateOnPlane(rep));
+          stateToExtrapolate.emplace(rep);
           rep->setPosMom(*stateToExtrapolate, tr->getStateSeed());
       	  rep->setTime(*stateToExtrapolate, tr->getTimeSeed());
         }
@@ -619,14 +622,14 @@ bool KalmanFitterRefTrack::prepareTrack(Track* tr, const AbsTrackRep* rep, bool 
           if (debugLvl_ > 0) {
             debugOut << "extrapolate prevSmoothedState to plane \n";
           }
-          stateToExtrapolate.reset(new StateOnPlane(*prevSmoothedState));
+          stateToExtrapolate.emplace(*prevSmoothedState);
         }
         else {
           assert (prevReferenceState != nullptr);
           if (debugLvl_ > 0) {
             debugOut << "extrapolate prevReferenceState to plane \n";
           }
-          stateToExtrapolate.reset(new StateOnPlane(*prevReferenceState));
+          stateToExtrapolate.emplace(*prevReferenceState);
         }
       }
 
@@ -996,7 +999,8 @@ KalmanFitterRefTrack::processTrackPoint(KalmanFitterInfo* fi, const KalmanFitter
   // update(s)
   double chi2inc = 0;
   double ndfInc = 0;
-  const std::vector<MeasurementOnPlane *> measurements = getMeasurements(fi, tp, direction);
+  getMeasurements(fi, tp, direction, measurementsScratch_);
+  const std::vector<MeasurementOnPlane *>& measurements = measurementsScratch_;
   for (std::vector<MeasurementOnPlane *>::const_iterator it = measurements.begin(); it != measurements.end(); ++it) {
     const MeasurementOnPlane& m = **it;
 
@@ -1212,7 +1216,8 @@ KalmanFitterRefTrack::processTrackPointSqrt(KalmanFitterInfo* fi, const KalmanFi
   double chi2inc = 0;
   double ndfInc = 0;
 
-  const std::vector<MeasurementOnPlane *> measurements = getMeasurements(fi, tp, direction);
+  getMeasurements(fi, tp, direction, measurementsScratch_);
+  const std::vector<MeasurementOnPlane *>& measurements = measurementsScratch_;
   for (std::vector<MeasurementOnPlane *>::const_iterator it = measurements.begin(); it != measurements.end(); ++it) {
     const MeasurementOnPlane& m = **it;
 

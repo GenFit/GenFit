@@ -132,6 +132,10 @@ class AbsKalmanFitter : public AbsFitter {
 
   //! get the measurementsOnPlane taking the multipleMeasurementHandling_ into account
   const std::vector<MeasurementOnPlane *> getMeasurements(const KalmanFitterInfo* fi, const TrackPoint* tp, int direction) const;
+  //! Same, but fills `out` (cleared first): the fitters pass measurementsScratch_, whose
+  //! capacity is reused, so the update loop does not allocate a vector per hit.
+  void getMeasurements(const KalmanFitterInfo* fi, const TrackPoint* tp, int direction,
+                       std::vector<MeasurementOnPlane *>& out) const;
 
   //! Minimum number of iterations to attempt.  Forward and backward are counted as one iteration.
   unsigned int minIterations_;
@@ -169,6 +173,10 @@ class AbsKalmanFitter : public AbsFitter {
   //! after how many failed hits (exception during construction of plane, extrapolation etc.) should the fit be cancelled.
   //! -1 means don't cancel
   int maxFailedHits_;
+
+  //! Scratch buffer for getMeasurements() in the update loops (per fitter object,
+  //! hence per thread; not streamed).
+  std::vector<MeasurementOnPlane *> measurementsScratch_; //!
 
  public:
 

@@ -945,14 +945,28 @@ void RKTrackRep::calcForwardJacobianAndNoise(const M1x7& startState7, const DetP
     throw exc;
   }
 
+  // 7x7 matrices exceed TMatrixT's inline storage (25 elements), so they would be
+  // heap allocated on every extrapolation. jac, noise, stepJac and stepNoise are
+  // never resized, so they work on stack arrays (TMatrixT::Use()) instead; the
+  // arithmetic is unchanged.
+  M7x7 jacData, noiseData, stepJacData, stepNoiseData;
+  TMatrixD jac;
+  jac.Use(7, 7, jacData.begin());
+  TMatrixDSym noise;
+  noise.Use(7, noiseData.begin());
+
   // The Jacobians returned from RKutta are transposed.
-  TMatrixD jac(TMatrixD::kTransposed, TMatrixD(7, 7, ExtrapSteps_.back().jac7_.begin()));
-  TMatrixDSym noise(7, ExtrapSteps_.back().noise7_.begin());
+  jac.SetMatrixArray(ExtrapSteps_.back().jac7_.begin());
+  jac.T();
+  noise.SetMatrixArray(ExtrapSteps_.back().noise7_.begin());
   if (ExtrapSteps_.size() > 1) {
-    // The 7x7 buffers are allocated once and refilled inside the loop.
-    TMatrixDSym stepNoise(7);
+    // Refilled inside the loop. transportedNoise is the output of tools::similarity(),
+    // which resizes its output, so it has to own its storage.
+    TMatrixDSym stepNoise;
+    stepNoise.Use(7, stepNoiseData.begin());
     TMatrixDSym transportedNoise(7);
-    TMatrixD stepJac(7, 7);
+    TMatrixD stepJac;
+    stepJac.Use(7, 7, stepJacData.begin());
     for (int i = ExtrapSteps_.size() - 2; i >= 0; --i) {
       stepNoise.SetMatrixArray(ExtrapSteps_[i].noise7_.begin());
       tools::similarity(jac, stepNoise, transportedNoise);

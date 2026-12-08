@@ -25,14 +25,81 @@
 #include <TGeoMedium.h>
 #include <TGeoMaterial.h>
 #include <TGeoManager.h>
+#include <TGeoNavigator.h>
 #include <assert.h>
 #include <math.h>
+
+#include <mutex>
+#include <string>
 
 
 namespace genfit {
 
 double MeanExcEnergy_get(int Z);
 double MeanExcEnergy_get(TGeoMaterial*);
+
+
+namespace {
+//! Per-thread navigator cache. Only ever touched by its own thread.
+thread_local TGeoManager* tlsManager = nullptr;
+thread_local TGeoNavigator* tlsNavigator = nullptr;
+
+//! Serializes the first-time registration of a thread with TGeo: TGeoManager::ThreadId(),
+//! AddNavigator() and the first GetCurrentNavigator() of a thread read ROOT maps that
+//! other threads' registrations insert into. Taken once per thread, never while navigating.
+std::mutex registrationMutex;
+}
+
+
+TGeoNavigator* TGeoMaterialInterface::navigator()
+{
+  // Hot path: one thread_local compare. The manager is re-checked so that a new
+  // gGeoManager (e.g. a re-imported geometry) gets a fresh registration.
+  if (tlsManager == gGeoManager && tlsNavigator != nullptr)
+    return tlsNavigator;
+  return registerThread();
+}
+
+
+TGeoNavigator* TGeoMaterialInterface::registerThread()
+{
+  TGeoManager* manager = gGeoManager;
+  if (manager == nullptr) {
+    Exception exc("TGeoMaterialInterface: no TGeoManager (gGeoManager is null)", __LINE__, __FILE__);
+    exc.setFatal();
+    throw exc;
+  }
+
+  if (!manager->IsMultiThread()) {
+    // Classic single-threaded TGeo: one navigator for everybody. Not cached, so
+    // SetCurrentNavigator() and a later SetMaxThreads() are honored.
+    TGeoNavigator* nav = manager->GetCurrentNavigator();
+    if (nav == nullptr) nav = manager->AddNavigator();
+    return nav;
+  }
+
+  std::lock_guard<std::mutex> lock(registrationMutex);
+  TGeoNavigator* nav = manager->GetCurrentNavigator();
+  if (nav == nullptr) {
+    manager->AddNavigator();
+    // Also fills ROOT's own per-thread navigator cache, which TGeo internals use.
+    nav = manager->GetCurrentNavigator();
+  }
+  // TGeo sizes its per-thread shape/voxel data for SetMaxThreads(n) + 1 threads
+  // (ids 0..n, so the main thread fits as well); a larger id would index past it.
+  const int tid = TGeoManager::ThreadId();
+  if (nav == nullptr || tid > manager->GetMaxThreads()) {
+    Exception exc("TGeoMaterialInterface: TGeo thread id " + std::to_string(tid)
+                  + " does not fit TGeoManager::SetMaxThreads(" + std::to_string(manager->GetMaxThreads())
+                  + "); raise it, or call TGeoManager::ClearThreadsMap() before starting a new set of threads",
+                  __LINE__, __FILE__);
+    exc.setFatal();
+    throw exc;
+  }
+  tlsManager = manager;
+  tlsNavigator = nav;
+  return nav;
+}
 
 
 bool
@@ -44,10 +111,11 @@ TGeoMaterialInterface::initTrack(double posX, double posY, double posZ,
   debugOut << "Dir    "; TVector3(dirX, dirY, dirZ).Print();
   #endif
 
+  TGeoNavigator* nav = navigator();
   // Move to the new point.
-  bool result = !gGeoManager->IsSameLocation(posX, posY, posZ, kTRUE);
+  bool result = !nav->IsSameLocation(posX, posY, posZ, kTRUE);
   // Set the intended direction.
-  gGeoManager->SetCurrentDirection(dirX, dirY, dirZ);
+  nav->SetCurrentDirection(dirX, dirY, dirZ);
 
   if (debugLvl_ > 0) {
     debugOut << "      TGeoMaterialInterface::initTrack at \n";
@@ -61,7 +129,7 @@ TGeoMaterialInterface::initTrack(double posX, double posY, double posZ,
 
 Material TGeoMaterialInterface::getMaterialParameters() {
 
-  TGeoMaterial* mat = gGeoManager->GetCurrentVolume()->GetMedium()->GetMaterial();
+  TGeoMaterial* mat = navigator()->GetCurrentVolume()->GetMedium()->GetMaterial();
   return Material(mat->GetDensity(), mat->GetZ(), mat->GetA(), mat->GetRadLen(), MeanExcEnergy_get(mat));
 
 }
@@ -88,10 +156,12 @@ TGeoMaterialInterface::findNextBoundary(const RKTrackRep* rep,
   const unsigned maxIt = 300;
   unsigned it = 0;
 
+  TGeoNavigator* nav = navigator();
+
   // Initialize the geometry to the current location (set by caller).
-  gGeoManager->FindNextBoundary(fabs(sMax) - s);
-  double safety = gGeoManager->GetSafeDistance(); // >= 0
-  double slDist = gGeoManager->GetStep();
+  nav->FindNextBoundary(fabs(sMax) - s);
+  double safety = nav->GetSafeDistance(); // >= 0
+  double slDist = nav->GetStep();
 
   // this should not happen, but it happens sometimes.
   // The reason are probably overlaps in the geometry.
@@ -155,7 +225,7 @@ TGeoMaterialInterface::findNextBoundary(const RKTrackRep* rep,
       // Take a shorter step, but never shorter than safety.
       step = std::max(step / 2, safety);
     } else {
-      gGeoManager->PushPoint();
+      nav->PushPoint();
       bool volChanged = initTrack(state7[0], state7[1], state7[2],
           stepSign*state7[3], stepSign*state7[4],
           stepSign*state7[5]);
@@ -164,7 +234,7 @@ TGeoMaterialInterface::findNextBoundary(const RKTrackRep* rep,
         if (debugLvl_ > 0)
           debugOut << "   volChanged\n";
         // Move back to start.
-        gGeoManager->PopPoint();
+        nav->PopPoint();
 
         // Extrapolation may not take the exact step length we asked
         // for, so it can happen that a requested step < safety takes
@@ -184,11 +254,11 @@ TGeoMaterialInterface::findNextBoundary(const RKTrackRep* rep,
         s += step;
 
         oldState7 = state7;
-        gGeoManager->PopDummy();  // Pop stack, but stay in place.
+        nav->PopDummy();  // Pop stack, but stay in place.
 
-        gGeoManager->FindNextBoundary(fabs(sMax) - s);
-        safety = gGeoManager->GetSafeDistance();
-        slDist = gGeoManager->GetStep();
+        nav->FindNextBoundary(fabs(sMax) - s);
+        safety = nav->GetSafeDistance();
+        slDist = nav->GetStep();
 
         // this should not happen, but it happens sometimes.
         // The reason are probably overlaps in the geometry.

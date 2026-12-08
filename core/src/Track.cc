@@ -1436,6 +1436,7 @@ void Track::checkConsistency() const {
 
   // check trackPointsWithMeasurement_
   std::vector<TrackPoint*> trackPointsWithMeasurement;
+  trackPointsWithMeasurement.reserve(trackPoints_.size()); // one allocation instead of one per growth step
 
   for (std::vector<TrackPoint*>::const_iterator it = trackPoints_.begin(); it != trackPoints_.end(); ++it) {
     if ((*it)->hasRawMeasurements()) {

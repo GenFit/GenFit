@@ -135,6 +135,26 @@ kalmanUpdateSqrt(const TMatrixD& S,
 		 const TVectorD& res, const TMatrixD& R, const AbsHMatrix* H,
 		 TVectorD& update, TMatrixD& SNew);
 
+/** @brief Opt-in tuning of glibc malloc for multi-threaded fitting.
+ *
+ *  With default settings, glibc grows and shrinks each thread's malloc arena
+ *  in small steps (mprotect/madvise), and those calls serialize on the
+ *  kernel's per-process mmap lock. When many threads fit concurrently this
+ *  caps scaling at about 7x, independent of GenFit itself.
+ *
+ *  This sets M_TOP_PAD and M_TRIM_THRESHOLD so arenas grow in large chunks
+ *  and are not trimmed back, which removes the contention. It is equivalent to
+ *    GLIBC_TUNABLES=glibc.malloc.top_pad=<topPad>:glibc.malloc.trim_threshold=<trimThreshold>
+ *  The cost is memory: each arena may keep up to about topPad bytes reserved.
+ *
+ *  The setting is process-wide. Call it once, from the application, before
+ *  starting worker threads. GenFit never calls it on its own.
+ *
+ *  @return true if the settings were applied, false if not running on glibc
+ *          or if mallopt rejected them.
+ */
+bool tuneMallocForMultithreading(size_t topPad = 256u << 20, size_t trimThreshold = 1024u << 20);
+
 } /* End of namespace tools */
 } /* End of namespace genfit */
 /** @} */

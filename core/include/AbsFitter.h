@@ -30,6 +30,10 @@ class AbsTrackRep;
 
 /**
  * @brief Abstract base class for fitters.
+ *
+ * Threading: a fitter keeps its configuration and per-fit scratch state in the
+ * object, so use one fitter per thread (they are cheap); different fitters can
+ * process different Tracks concurrently without locking.
  */
 class AbsFitter {
  public:
