@@ -141,30 +141,32 @@ CONFIGURE_FILE(
   "${CMAKE_CURRENT_SOURCE_DIR}/core/include/Version.h.in"
   "${CMAKE_CURRENT_BINARY_DIR}/core/include/Version.h"
 )
+INCLUDE_DIRECTORIES(${CMAKE_CURRENT_BINARY_DIR}/core/include)
 
 # Dictionary generation.  For the time being, we list classes one-by-one.
+# The headers are given relative to the include directories since their paths are
+# stored in the dictionaries, and absolute paths would not exist after installing.
 SET(CORE_DICTIONARY_SOURCES
-		${CMAKE_CURRENT_SOURCE_DIR}/core/include/AbsFinitePlane.h
-		${CMAKE_CURRENT_SOURCE_DIR}/core/include/AbsFitterInfo.h
-		${CMAKE_CURRENT_SOURCE_DIR}/core/include/AbsHMatrix.h
-		${CMAKE_CURRENT_SOURCE_DIR}/core/include/AbsTrackRep.h
-		${CMAKE_CURRENT_SOURCE_DIR}/core/include/DetPlane.h
-		${CMAKE_CURRENT_SOURCE_DIR}/core/include/FitStatus.h
-		${CMAKE_CURRENT_SOURCE_DIR}/core/include/IO.h
-		${CMAKE_CURRENT_SOURCE_DIR}/core/include/Material.h
-		${CMAKE_CURRENT_SOURCE_DIR}/core/include/MeasuredStateOnPlane.h
-		${CMAKE_CURRENT_SOURCE_DIR}/core/include/MeasurementFactory.h
-		${CMAKE_CURRENT_SOURCE_DIR}/core/include/MeasurementOnPlane.h
-		${CMAKE_CURRENT_SOURCE_DIR}/core/include/MeasurementProducer.h
-		${CMAKE_CURRENT_SOURCE_DIR}/core/include/StateOnPlane.h
-		${CMAKE_CURRENT_SOURCE_DIR}/core/include/AbsMeasurement.h
-		${CMAKE_CURRENT_SOURCE_DIR}/core/include/ThinScatterer.h
-		${CMAKE_CURRENT_SOURCE_DIR}/core/include/Track.h
-		${CMAKE_CURRENT_SOURCE_DIR}/core/include/TrackCand.h
-		${CMAKE_CURRENT_SOURCE_DIR}/core/include/TrackCandHit.h
-		${CMAKE_CURRENT_SOURCE_DIR}/core/include/TrackPoint.h
-		${CMAKE_CURRENT_BINARY_DIR}/core/include/Version.h
-		${CMAKE_CURRENT_SOURCE_DIR}/finitePlanes/include/RectangularFinitePlane.h
+		AbsFinitePlane.h
+		AbsFitterInfo.h
+		AbsHMatrix.h
+		AbsTrackRep.h
+		DetPlane.h
+		FitStatus.h
+		IO.h
+		Material.h
+		MeasuredStateOnPlane.h
+		MeasurementFactory.h
+		MeasurementOnPlane.h
+		MeasurementProducer.h
+		StateOnPlane.h
+		AbsMeasurement.h
+		ThinScatterer.h
+		Track.h
+		TrackCand.h
+		TrackCandHit.h
+		TrackPoint.h
+		RectangularFinitePlane.h
 )
 ROOT_GENERATE_DICTIONARY(
 	    coreRootDict
@@ -174,7 +176,7 @@ ROOT_GENERATE_DICTIONARY(
 SET(library_sources "${CMAKE_CURRENT_BINARY_DIR}/coreRootDict.cxx" "${library_sources}")
 
 SET(EVENTDISPLAY_DICTIONARY_SOURCES
-		${CMAKE_CURRENT_SOURCE_DIR}/eventDisplay/include/EventDisplay.h
+		EventDisplay.h
 )
 ROOT_GENERATE_DICTIONARY(
 	    eventDisplayRootDict
@@ -184,14 +186,14 @@ ROOT_GENERATE_DICTIONARY(
 SET(library_sources "${CMAKE_CURRENT_BINARY_DIR}/eventDisplayRootDict.cxx" "${library_sources}")
 
 SET(FITTERS_DICTIONARY_SOURCES
-		${CMAKE_CURRENT_SOURCE_DIR}/fitters/include/AbsKalmanFitter.h
-		${CMAKE_CURRENT_SOURCE_DIR}/fitters/include/KalmanFittedStateOnPlane.h
-		${CMAKE_CURRENT_SOURCE_DIR}/fitters/include/KalmanFitStatus.h
-		${CMAKE_CURRENT_SOURCE_DIR}/fitters/include/ReferenceStateOnPlane.h
-		${CMAKE_CURRENT_SOURCE_DIR}/fitters/include/KalmanFitterRefTrack.h
-		${CMAKE_CURRENT_SOURCE_DIR}/fitters/include/KalmanFitter.h
-		${CMAKE_CURRENT_SOURCE_DIR}/fitters/include/KalmanFitterInfo.h
-		${CMAKE_CURRENT_SOURCE_DIR}/fitters/include/DAF.h
+		AbsKalmanFitter.h
+		KalmanFittedStateOnPlane.h
+		KalmanFitStatus.h
+		ReferenceStateOnPlane.h
+		KalmanFitterRefTrack.h
+		KalmanFitter.h
+		KalmanFitterInfo.h
+		DAF.h
 )
 ROOT_GENERATE_DICTIONARY(
 	    fittersRootDict
@@ -201,16 +203,16 @@ ROOT_GENERATE_DICTIONARY(
 SET(library_sources "${CMAKE_CURRENT_BINARY_DIR}/fittersRootDict.cxx" "${library_sources}")
 
 SET(GBL_DICTIONARY_SOURCES
-		${CMAKE_CURRENT_SOURCE_DIR}/GBL/include/GFGbl.h
-		${CMAKE_CURRENT_SOURCE_DIR}/GBL/include/GblFitter.h
-		${CMAKE_CURRENT_SOURCE_DIR}/GBL/include/GblFitter2.h
-		${CMAKE_CURRENT_SOURCE_DIR}/GBL/include/ICalibrationParametersDerivatives.h
-		${CMAKE_CURRENT_SOURCE_DIR}/GBL/include/GblFitterInfo.h
-		${CMAKE_CURRENT_SOURCE_DIR}/GBL/include/GblFitterInfo2.h
-		${CMAKE_CURRENT_SOURCE_DIR}/GBL/include/GblFitStatus.h
-		${CMAKE_CURRENT_SOURCE_DIR}/GBL/include/GblData.h
-		${CMAKE_CURRENT_SOURCE_DIR}/GBL/include/GblMeasurement.h
-		${CMAKE_CURRENT_SOURCE_DIR}/GBL/include/GblUtilities.h
+		GFGbl.h
+		GblFitter.h
+		GblFitter2.h
+		ICalibrationParametersDerivatives.h
+		GblFitterInfo.h
+		GblFitterInfo2.h
+		GblFitStatus.h
+		GblData.h
+		GblMeasurement.h
+		GblUtilities.h
 )
 ROOT_GENERATE_DICTIONARY(
 	    GBLRootDict
@@ -220,19 +222,19 @@ ROOT_GENERATE_DICTIONARY(
 SET(library_sources "${CMAKE_CURRENT_BINARY_DIR}/GBLRootDict.cxx" "${library_sources}")
 
 SET(MEASUREMENTS_DICTIONARY_SOURCES
-		${CMAKE_CURRENT_SOURCE_DIR}/measurements/include/HMatrixPhi.h
-		${CMAKE_CURRENT_SOURCE_DIR}/measurements/include/HMatrixU.h
-		${CMAKE_CURRENT_SOURCE_DIR}/measurements/include/HMatrixUnit.h
-		${CMAKE_CURRENT_SOURCE_DIR}/measurements/include/HMatrixV.h
-		${CMAKE_CURRENT_SOURCE_DIR}/measurements/include/HMatrixUV.h
-		${CMAKE_CURRENT_SOURCE_DIR}/measurements/include/FullMeasurement.h
-		${CMAKE_CURRENT_SOURCE_DIR}/measurements/include/PlanarMeasurement.h
-		${CMAKE_CURRENT_SOURCE_DIR}/measurements/include/ProlateSpacepointMeasurement.h
-		${CMAKE_CURRENT_SOURCE_DIR}/measurements/include/SpacepointMeasurement.h
-		${CMAKE_CURRENT_SOURCE_DIR}/measurements/include/WireMeasurement.h
-		${CMAKE_CURRENT_SOURCE_DIR}/measurements/include/WireMeasurementNew.h
-		${CMAKE_CURRENT_SOURCE_DIR}/measurements/include/WirePointMeasurement.h
-		${CMAKE_CURRENT_SOURCE_DIR}/measurements/include/WireTrackCandHit.h
+		HMatrixPhi.h
+		HMatrixU.h
+		HMatrixUnit.h
+		HMatrixV.h
+		HMatrixUV.h
+		FullMeasurement.h
+		PlanarMeasurement.h
+		ProlateSpacepointMeasurement.h
+		SpacepointMeasurement.h
+		WireMeasurement.h
+		WireMeasurementNew.h
+		WirePointMeasurement.h
+		WireTrackCandHit.h
 )
 ROOT_GENERATE_DICTIONARY(
 		measurementsRootDict
@@ -242,8 +244,8 @@ ROOT_GENERATE_DICTIONARY(
 SET(library_sources "${CMAKE_CURRENT_BINARY_DIR}/measurementsRootDict.cxx" "${library_sources}")
 
 SET(TRACKREPS_DICTIONARY_SOURCES
-		${CMAKE_CURRENT_SOURCE_DIR}/trackReps/include/RKTrackRep.h
-		${CMAKE_CURRENT_SOURCE_DIR}/trackReps/include/MplTrackRep.h
+		RKTrackRep.h
+		MplTrackRep.h
 )
 ROOT_GENERATE_DICTIONARY(
 	    trackRepsRootDict
@@ -253,10 +255,10 @@ ROOT_GENERATE_DICTIONARY(
 SET(library_sources "${CMAKE_CURRENT_BINARY_DIR}/trackRepsRootDict.cxx" "${library_sources}")
 
 SET(UTILITIES_DICTIONARY_SOURCES
-		${CMAKE_CURRENT_SOURCE_DIR}/utilities/include/HelixTrackModel.h
-		${CMAKE_CURRENT_SOURCE_DIR}/utilities/include/MeasurementCreator.h
-		${CMAKE_CURRENT_SOURCE_DIR}/utilities/include/mySpacepointDetectorHit.h
-		${CMAKE_CURRENT_SOURCE_DIR}/utilities/include/mySpacepointMeasurement.h
+		HelixTrackModel.h
+		MeasurementCreator.h
+		mySpacepointDetectorHit.h
+		mySpacepointMeasurement.h
 )
 ROOT_GENERATE_DICTIONARY(
 	    utilitiesRootDict
@@ -271,8 +273,8 @@ endforeach()
 
 if(DEFINED RAVE)
 	SET(GFRAVE_DICTIONARY_SOURCES
-			${CMAKE_CURRENT_SOURCE_DIR}/GFRave/include/GFRaveTrackParameters.h
-			${CMAKE_CURRENT_SOURCE_DIR}/GFRave/include/GFRaveVertex.h
+			GFRaveTrackParameters.h
+			GFRaveVertex.h
 	)
 	ROOT_GENERATE_DICTIONARY(
 		    GFRaveRootDict
