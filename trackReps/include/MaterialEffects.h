@@ -165,7 +165,7 @@ public:
    * 
     */
   void noiseCoulomb(M7x7& noise,
-                    const M1x3& direction, double momSquare, double betaSquare) const;
+                    const M1x3& direction, double momSquare, double betaSquare, double step) const;
 
   //! Returns dEdx
   /** Can be called with any pdg, but only calculates dEdx for electrons and positrons (otherwise returns 0).
